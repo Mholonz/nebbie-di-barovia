@@ -67,8 +67,12 @@ const db=new Promise((ok,no)=>{let r=indexedDB.open('BaroviaPages',1);r.onupgrad
 async function op(k,method='get',v){let t=(await db).transaction('data',method==='get'?'readonly':'readwrite'),o=t.objectStore('data'),r=method==='put'?o.put(v,k):o[method](k)
 return new Promise((ok,no)=>{t.oncomplete=()=>ok(r.result);t.onabort=()=>no(t.error)})}
 const bucket={async get(k){let body=await op(k);if(body)return {body,json:()=>JSON.parse(body)}},put:(k,v)=>op(k,'put',v).then(()=>true),delete:k=>op(k,'delete')}
-let guest=location.hash.startsWith('#join-'),peer,host,clients=new Set(),chain=Promise.resolve()
-if(guest){key='';id=location.hash.slice(6)}
+const slug=location.hash.slice(1)
+const validAlias=x=>/^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/.test(x)&&!/^master$|^join-/i.test(x)
+const channelName=x=>'mholonz-nebbie-v1-'+x.toLowerCase()
+function taken(x){return Object.keys(localStorage).some(k=>k.startsWith('alias-')&&k!=='alias-'+id&&localStorage[k].toLowerCase()===x.toLowerCase())}
+let alias,guest=validAlias(slug)||slug.startsWith('join-'),peer,host,clients=new Set(),chain=Promise.resolve()
+if(guest){key='';id=validAlias(slug)?channelName(slug):slug.slice(5)}
 function visible(){let {rev,place,open,speech,question,shown}=s;return {rev,place,open,speech,question,shown:shown.map(({name,text})=>({name,text}))}}
 function broadcast(){channel?.postMessage(visible());for(let c of clients)if(c.open)c.send(visible())}
 async function api(a,data={}){
@@ -147,7 +151,13 @@ function connect(){
  c.on('data',p=>p?.hello?c.send(visible()):dispatch(p))
  })
 }
-function invite(){modal('Invita i giocatori','Questo link resta valido per la campagna. Tieni aperta una sola scheda Master.<p><input readonly id=urlbox></p><button onclick="navigator.clipboard.writeText(urlbox.value).then(()=>this.textContent=&quot;Copiato&quot;)">Copia link</button>');urlbox.value=location.href.split('#')[0]+'#join-'+room}
+function invite(){modal('Invita i giocatori','Chiunque abbia il link può entrare senza codice. Tieni aperta la scheda Master.<p><input readonly id=urlbox></p><button onclick="navigator.clipboard.writeText(urlbox.value).then(()=>this.textContent=&quot;Copiato&quot;)">Copia link</button><details><summary>Personalizza il link</summary><label>Nome della stanza<input id=roomAlias maxlength=32></label><p>Modificando il nome dovrai condividere il nuovo link e accedere di nuovo come Master.</p><button onclick="renameRoom()">Salva nome</button></details>');roomAlias.value=alias;urlbox.value=location.href.split('#')[0]+'#'+alias}
+function renameRoom(){
+ const x=roomAlias.value.trim()
+ if(!validAlias(x)||taken(x))return alert('Usa un nome libero che inizi con una lettera, senza spazi. Master e il prefisso join- sono riservati.')
+ if(x===alias)return
+ localStorage['alias-'+id]=x;localStorage.last=id;location.reload()
+}
 async function backup(){
 try{let v=structuredClone(s);delete v.key;delete v.master
 let list=[['campagna.json',fflate.strToU8(JSON.stringify(v))]]
@@ -257,8 +267,10 @@ async function start(){
  if(!id){id=crypto.randomUUID();localStorage['master'+id]=crypto.randomUUID()}
  localStorage.last=id;key=localStorage['master'+id]
  if(!key)throw Error('Campagna non disponibile in questo browser.')
- room=localStorage['invite-'+id]||('barovia-'+crypto.randomUUID())
- localStorage['invite-'+id]=room
+ alias=localStorage['alias-'+id]||'Barovia'
+ for(let i=2;taken(alias);i++)alias='Barovia-'+i
+ localStorage['alias-'+id]=alias
+ room=channelName(alias)
  err.textContent=''
  if(await sync(await op(id)?undefined:'create')){form.remove();ask.style.display='';linkUp()}
  }catch(ex){err.textContent=ex.message}finally{form.querySelector('button').disabled=false}
