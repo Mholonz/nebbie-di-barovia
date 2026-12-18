@@ -70,31 +70,84 @@ const bucket={async get(k){let body=await op(k);if(body)return {body,json:()=>JS
 let guest=location.hash.startsWith('#join-'),peer,host,clients=new Set(),chain=Promise.resolve()
 if(guest){key='';id=location.hash.slice(6)}
 function visible(){let {rev,place,open,speech,question,shown}=s;return {rev,place,open,speech,question,shown:shown.map(({name,text})=>({name,text}))}}
-function broadcast(){for(let c of clients)if(c.open)c.send(visible())}
+function broadcast(){channel?.postMessage(visible());for(let c of clients)if(c.open)c.send(visible())}
 async function api(a,data={}){
 let r=await app.fetch(new Request(location.origin+'/api?id='+id,{method:a?'POST':'GET',headers:{'x-master':key},body:a?JSON.stringify({...data,a,rev:s.rev}):undefined}),{BUCKET:bucket})
 if(!r.ok)throw Error(await r.json())
 return a=='file'?r.blob():r.json()}
 function sync(a,data={}){
-if(guest){if(!host?.open){err.textContent='Connessione assente. Ricarica per riprovare.';return false}host.send({a,n:data.n,q:data.q,rev:s.rev});return true}
+if(guest){if(local){channel.postMessage({a,n:data.n,q:data.q,rev:s.rev});return true}if(!host?.open){err.textContent='Connessione assente. Ricarica per riprovare.';return false}host.send({a,n:data.n,q:data.q,rev:s.rev});return true}
 chain=chain.then(async()=>{try{let v=await api(a,data);let prev=s.shown?.length;s=v;render(prev);broadcast();return true}catch(e){err.textContent=e.message;return false}})
 return chain}
+let room,channel,local=false,lastSeen=0,retry,waiting=false
+function receive(v){
+ if(!v||!Array.isArray(v.shown)||!Number.isInteger(v.rev))return
+ lastSeen=Date.now();err.textContent=''
+ if(v.rev<=s.rev)return
+ let prev=s.shown?.length;s=v;render(prev);sessionStorage['view-'+room]=JSON.stringify(visible())
+}
+function dispatch(p){
+ if(!p||!s.open||p.rev!==s.rev)return
+ if(p.a==='ask'&&typeof p.q==='string')sync('ask',{q:p.q.slice(0,200)})
+ if(p.a==='flip'&&p.n===s.shown.length)sync('flip',{n:p.n})
+}
+function linkUp(){
+ if('BroadcastChannel' in window){
+ channel=new BroadcastChannel('barovia-'+room)
+ channel.onmessage=({data})=>{
+ if(guest){local=true;receive(data)}
+ else if(data.hello)channel.postMessage(visible())
+ else dispatch(data)}
+ }
+ if(guest){
+ let cached=sessionStorage['view-'+room]
+ if(cached){s=JSON.parse(cached);s.open=false;s.rev=-1;render()}
+ err.textContent='In attesa del Master · riconnessione automatica'
+ channel?.postMessage({hello:true})
+ setTimeout(()=>{if(!local)connect()},500)
+ setInterval(()=>{
+ if(Date.now()-lastSeen<12000)return
+ local=false;err.textContent='In attesa del Master · riconnessione automatica'
+ channel?.postMessage({hello:true})
+ if(!retry&&!waiting)connect()
+ },5000)
+ }else{
+ channel?.postMessage(visible())
+ setInterval(broadcast,4000)
+ connect()
+ }
+}
 function connect(){
-peer=new Peer()
-peer.on('error',e=>{err.textContent='Connessione non riuscita. '+e.type+' · Ricarica per riprovare.'})
-peer.on('open',()=>{
-if(guest){host=peer.connect(id,{reliable:true,serialization:'json'})
-host.on('data',v=>{let prev=s.shown?.length;s=v;render(prev);err.textContent=''})
-host.on('close',()=>err.textContent='Sessione terminata. Chiedi un nuovo invito.')}
-else showLink()})
-peer.on('connection',c=>{
-if(guest)return c.close()
-c.on('open',()=>{clients.add(c);broadcast()});c.on('close',()=>clients.delete(c))
-c.on('data',p=>{if(!p||!s.open||p.rev!==s.rev)return
-if(p.a==='ask'&&typeof p.q==='string')sync('ask',{q:p.q.slice(0,200)})
-if(p.a==='flip'&&p.n===s.shown.length)sync('flip',{n:p.n})})})}
-function showLink(){err.textContent='';modal('Invita i giocatori','Lascia aperta la scheda del Master. Il link cambia a ogni riavvio.<p><input readonly id=urlbox></p><button onclick="navigator.clipboard.writeText(urlbox.value).then(()=>this.textContent=&quot;Copiato&quot;)">Copia link</button>');urlbox.value=location.href.split('#')[0]+'#join-'+peer.id}
-function invite(){if(peer?.open)return showLink();err.textContent='Connessione a PeerJS…';if(!peer)connect()}
+ if(guest&&local)return
+ clearTimeout(retry);retry=null
+ let old=peer;peer=null;old?.destroy();clients.clear()
+ let current=peer=guest?new Peer():new Peer(room)
+ waiting=true
+ function again(){
+ if(peer!==current)return
+ peer=null;waiting=false;current.destroy()
+ if(guest&&local)return
+ err.textContent=guest?'In attesa del Master · riconnessione automatica':'Connessione in corso · chiudi eventuali altre schede Master della campagna.'
+ retry=setTimeout(connect,4500)
+ }
+ let timer=setTimeout(again,16000)
+ current.on('error',e=>{if(guest||!current.open)again()})
+ current.on('disconnected',again)
+ current.on('open',()=>{
+ if(!guest){clearTimeout(timer);waiting=false;err.textContent='';return}
+ let c=host=current.connect(room,{reliable:true})
+ c.on('open',()=>c.send({hello:true}))
+ c.on('data',v=>{if(peer!==current)return;clearTimeout(timer);waiting=false;receive(v)})
+ c.on('close',again);c.on('error',again)
+ })
+ current.on('connection',c=>{
+ if(guest)return c.close()
+ c.on('open',()=>{clients.add(c);c.send(visible())})
+ c.on('close',()=>clients.delete(c));c.on('error',()=>clients.delete(c))
+ c.on('data',p=>p?.hello?c.send(visible()):dispatch(p))
+ })
+}
+function invite(){modal('Invita i giocatori','Questo link resta valido per la campagna. Tieni aperta una sola scheda Master.<p><input readonly id=urlbox></p><button onclick="navigator.clipboard.writeText(urlbox.value).then(()=>this.textContent=&quot;Copiato&quot;)">Copia link</button>');urlbox.value=location.href.split('#')[0]+'#join-'+room}
 async function backup(){
 try{let v=structuredClone(s);delete v.key;delete v.master
 let list=[['campagna.json',fflate.strToU8(JSON.stringify(v))]]
@@ -179,11 +232,37 @@ let a=document.createElement('a');a.href=URL.createObjectURL(pack(entries));a.do
 async function removeFile(i){if(confirm('Eliminare il file?')&&await sync('delete',{file:s.files[i].id}))files()}
 async function downloadFile(i){let f=s.files[i],a=document.createElement('a');a.href=URL.createObjectURL(await api('file',{file:f.id}));a.download=f.name;a.click()}
 async function start(){
-if(guest){speech.textContent='In attesa del Master…';connect();return}
-if(!id)return create()
-if(!location.hash)history.replaceState(null,'','#'+id)
-if(!key){err.textContent='Stanza non presente nel browser.';nav.innerHTML='<button onclick="create()">Nuova stanza</button>';return}
-await sync(await op(id)?undefined:'create')
+ if(guest){room=id;speech.textContent='In attesa del Master…';linkUp();return}
+ if(id==='master'||!id||!key)id=localStorage.last
+ history.replaceState(null,'','#master')
+ const saved=await op('masterGate')
+ ask.style.display='none'
+ speech.textContent=saved?'Inserisci il codice Master per riprendere la campagna.':'Scegli un codice Master di almeno 6 caratteri per questo browser.'
+ nav.innerHTML=''
+ const form=document.createElement('form')
+ form.style.flexWrap='wrap'
+ form.innerHTML='<input aria-label="Codice Master" type=password required minlength=6 placeholder="Codice Master" autocomplete=off>'+(saved?'':'<input type=password required placeholder="Ripeti codice" autocomplete=off>')+'<button>'+(saved?'Accedi':'Imposta codice')+'</button>'
+ ask.before(form)
+ form.onsubmit=async e=>{
+ e.preventDefault()
+ let value=form.elements[0].value
+ if(!saved&&value!==form.elements[1].value){err.textContent='I codici non coincidono.';return}
+ form.querySelector('button').disabled=true
+ try{
+ let salt=saved?.salt||crypto.randomUUID(),enc=new TextEncoder()
+ let k=await crypto.subtle.importKey('raw',enc.encode(value),'PBKDF2',false,['deriveBits'])
+ let check=Array.from(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:enc.encode(salt)},k,256))).join('.')
+ if(saved&&saved.check!==check){err.textContent='Codice errato. Riprova.';form.reset();return}
+ if(!saved)await op('masterGate','put',{salt,check})
+ if(!id){id=crypto.randomUUID();localStorage['master'+id]=crypto.randomUUID()}
+ localStorage.last=id;key=localStorage['master'+id]
+ if(!key)throw Error('Campagna non disponibile in questo browser.')
+ room=localStorage['invite-'+id]||('barovia-'+crypto.randomUUID())
+ localStorage['invite-'+id]=room
+ err.textContent=''
+ if(await sync(await op(id)?undefined:'create')){form.remove();ask.style.display='';linkUp()}
+ }catch(ex){err.textContent=ex.message}finally{form.querySelector('button').disabled=false}
+ }
 }
 start().catch(e=>err.textContent=e.message)
 </script></html>
