@@ -2,6 +2,47 @@
 <style>
 *{box-sizing:border-box}body{margin:0;color:#f5e6ca;background:#090810;font:17px Georgia;text-align:center}#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;background:radial-gradient(ellipse at 50% 40%,#5f2136,#210f20 54%,#08070e 92%)}
 header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header,footer{padding:18px 5%;font:13px system-ui;color:#dabb8b;background:#09080ec9;border-bottom:1px solid #aa814b52}header strong{font:small-caps 22px Georgia}button,input,textarea,select{font:15px system-ui;color:inherit;background:#16121c;border:1px solid #926940;border-radius:6px;padding:10px 15px}button{cursor:pointer;color:#f2d69f}button:hover{border-color:#ffdc95;background:#38202b}button:disabled{cursor:default}main{max-width:1070px;margin:auto;padding:5vh 15px 3vh}small{color:#e5bc7b;font:11px system-ui;letter-spacing:3px;text-transform:uppercase}h1{font-weight:400;font-size:clamp(35px,5vw,68px);margin:12px 0;text-shadow:0 3px 14px #000}p{line-height:1.5}#cards{display:flex;gap:2.5%;justify-content:center;margin:4vh auto;perspective:1300px}.slot{width:17%}.card{width:100%;padding:0;aspect-ratio: .59;background:linear-gradient(135deg,#291727,#100e19 50%,#301927);border:2px solid #ce9c5e;box-shadow:0 12px 24px #0009,inset 0 0 0 4px #160f18,inset 0 0 0 5px #966938;transition:.3s;position:relative}.card svg{width:94%;height:96%}.card:enabled:hover{transform:translateY(-9px);box-shadow:0 0 26px #e8ad6355}.face{background:#e8c99a;color:#301526;font: bold clamp(11px,1.6vw,22px) Georgia;padding:6%;overflow-wrap:anywhere}.face:hover{background:#f1d8ae}.flip{animation:turn 1s}@keyframes turn{from{transform:rotateY(180deg);background:#201426;color:transparent}50%{color:transparent}to{transform:rotateY(0)}}.slot div{margin-top:14px;color:#d8b887;font-size:14px}#oracle{max-width:690px;margin:auto;padding:21px;background:#100c15ee;border:1px solid #775436;border-radius:10px}#speech{font:italic 20px/1.45 Georgia;margin:12px;white-space:pre-line}form{display:flex;gap:8px}input,textarea,select{width:100%;min-width:0}textarea{min-height:84px}dialog{background:#16111b;color:#f4dfbb;border:1px solid #aa814b;width:min(620px,96%);text-align:left;border-radius:12px}dialog::backdrop{background:#000b}label{display:block;margin:14px 0}input[type=checkbox]{width:auto}footer{background:none;border:0;justify-content:center}#err{color:#ffbf98}h2{font-weight:normal}summary{cursor:pointer;margin:15px 0}#q{font-size:14px;color:#c39d7c} @media(max-width:650px){header{justify-content:center}.slot div{font-size:11px}.slot{width:18%}.card{border-width:1px}main{padding:30px 6px}#oracle{margin:0 8px}small{letter-spacing:2px}}
+</style><link rel=stylesheet href="tenda.css"><style>
+body{background:#0d0709;color:#fff0d6;min-height:100svh}
+#sky{display:none}
+body:before{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,#09050966,transparent 71%),linear-gradient(0deg,#0d0709 0%,transparent 23%),var(--tent) 73% center/cover no-repeat}
+header{background:#10090ce8;border-color:#805a31;padding:14px 4%;min-height:66px}
+header strong{letter-spacing:1px;color:#ffdea3}
+nav:empty,#err:empty,footer:empty,#status:empty,#place:empty{display:none}
+main,footer{width:min(54vw,800px);margin:0 0 0 5%;padding:0}
+main{padding-top:clamp(24px,5vh,80px);text-shadow:0 2px 6px black}
+main:has(#cards:empty){padding-top:clamp(55px,14vh,200px);max-width:620px}
+h1{font-size:clamp(32px,4.2vw,68px);font-variant:small-caps;line-height:1.04;margin:10px 0 14px;letter-spacing:.015em}
+small{color:#f2c07d;letter-spacing:.32em}
+#place{font:italic 17px Georgia;color:#ead6b9}
+#cards{margin:clamp(20px,4vh,46px) auto;max-width:min(100%,85vh);gap:3%}
+.slot{width:17%}.slot div{margin-top:10px;color:#ffdda2}
+.card{border-radius:8px;background:radial-gradient(ellipse,#57222b,#260f19 60%,#130b10);border-color:#c89451;box-shadow:0 8px 18px #000b,inset 0 0 0 3px #1f1011,inset 0 0 0 4px #a37b49}
+.card:enabled:not(.face){outline:1px solid #ffd88c;outline-offset:4px;box-shadow:0 0 24px #ffad4277}
+.face,.face:hover{background:radial-gradient(#ffecc1,#c5975b);color:#441827;font-size:clamp(12px,1.3vw,20px)}
+#oracle{background:linear-gradient(130deg,#220f15f7,#0f0a0df7);border:1px solid #986d40;box-shadow:0 14px 50px #0009,inset 0 0 0 4px #170f10,inset 0 0 0 5px #644029;border-radius:4px;padding:24px;max-width:610px}
+#speech{font-size:clamp(17px,1.45vw,22px);margin:13px 0 18px}
+#oracle input,dialog input,textarea,select{background:#0d090b;border-color:#60432e;color:#ffe9ca}
+input::placeholder{color:#c2aa98}
+#oracle button,nav button:last-child{background:linear-gradient(#852e39,#52141f);border-color:#bc8652;color:#fff1cf}
+#oracle button:hover,nav button:last-child:hover{background:#913544}
+button:not(.card){font:small-caps 17px Georgia;letter-spacing:.04em}
+#oracle form:not(#ask) button{width:100%}
+button:focus-visible,input:focus-visible{outline:2px solid #ffdb86;outline-offset:2px}
+footer,#err{padding:14px 10px 22px;color:#f6d5aa;font:14px/1.5 Georgia;text-shadow:0 1px 5px black}
+dialog{background:linear-gradient(145deg,#2c131b,#100c0e);padding:24px}
+dialog::backdrop{background:#060206c9;backdrop-filter:blur(5px)}
+@media(max-width:950px){header{justify-content:center;gap:8px}main,footer{width:60vw;margin-left:2%}nav button{padding:8px}}
+@media(max-width:720px){
+body:before{background:linear-gradient(0deg,#0d0709 0%,transparent 45%),var(--tent) 85% top/cover no-repeat;position:absolute;top:52px;height:clamp(300px,80vw,460px)}
+header{padding:9px 5px;min-height:54px}header strong{font-size:19px}#status{font-size:11px}
+main,main:has(#cards:empty),footer{width:95%;margin:auto}
+main,main:has(#cards:empty){padding-top:clamp(170px,48vw,300px)}
+header:has(nav:not(:empty))+main{padding-top:clamp(115px,32vw,240px)}
+h1{font-size:clamp(27px,7vw,40px)}#oracle{padding:18px 14px}#cards{margin:22px auto}.slot div{font-size:12px}
+small{font-size:10px}.face{font-size:11px}#place{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <canvas id=sky></canvas><header><strong>☽　Le Nebbie di Barovia</strong><span id=status></span><nav id=nav></nav></header>
 <main><small>✦　 Curse of Strahd 　✦</small><h1>La lettura del Tarokka</h1><div id=place></div><section id=cards></section>
@@ -54,12 +95,6 @@ let {rev,place,open,shown,speech,question}=s
 return out(master?{...s,master}:{rev,place,open,shown:shown.map(({name,text})=>({name,text})),speech,question})
 }}
 
-let ctx=sky.getContext('2d')
-function draw(){let w=sky.width=innerWidth,h=sky.height=innerHeight
-for(let i=0;i<500;i++){ctx.fillStyle='rgba(248,192,125,'+Math.random()*.65+')';ctx.fillRect(Math.random()*w,Math.random()*h,1.5,1.5)}
-for(let j=0;j<3;j++){ctx.fillStyle=['#21121fee','#130f19','#090910'][j]
-for(let x=0;x<w;x+=5){let y=h*(.68+j*.13-.38*Math.pow(Math.abs(x/w-.5)*2,3)+.04*Math.sin(x/73+j));ctx.fillRect(x,y,6,h);let t=Math.random()*100+16;for(let k=1;k<6;k++){ctx.beginPath();ctx.moveTo(x,y-t+k*t/8);ctx.lineTo(x-k*3,y-t+k*t/8+t*.4);ctx.lineTo(x+k*3,y-t+k*t/8+t*.4);ctx.fill()}}}}
-draw();onresize=draw
 let back='<svg viewBox="0 0 160 270" fill="none" stroke="#cf9e61"><path d="M80 9L151 135 80 261 9 135Z M80 22L144 135 80 248 16 135Z M10 10Q40 12 10 65Z M150 10Q120 12 150 65Z M10 260Q40 258 10 205Z M150 260Q120 258 150 205Z"/>'+Array.from({length:48},(_,i)=>'<path transform="rotate('+i*7.5+' 80 135)" d="M80 98V'+(i%2?87:78)+'"/>').join('')+'<circle cx="80" cy="135" r="34"/><path d="M50 135Q80 102 110 135Q80 168 50 135Z"/><circle cx="80" cy="135" r="13"/><circle cx="80" cy="135" r="6" fill="#d9ae70"/><path d="M80 42l5 16-5 16-5-16Z M80 196l5 16-5 16-5-16Z" fill="#d9ae70"/></svg>'
 let id=location.hash.slice(1)||localStorage.last,key=localStorage['master'+id]||'',s={},labels=['Il tomo','Il simbolo','La spada','L’alleato','Lo scontro'],esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 onhashchange=()=>location.reload()
@@ -179,7 +214,8 @@ for(let k of rooms){let r=k.slice(6),raw=await op(r);if(!raw)continue;let btn=do
 async function create(){let room=crypto.randomUUID();localStorage['master'+room]=crypto.randomUUID();localStorage.last=room;location.hash=room}
 function modal(t,b){titlebox(t);bodybox.innerHTML=b;panel.showModal()}
 function titlebox(t){document.getElementById('title').textContent=t}
-function render(prev){
+function render(prev){ask.style.display=''
+
 document.getElementById('status').textContent=(s.master?'Master':'Giocatore')+'　•　'+(s.open?'Lettura aperta':'In attesa del Master')
 nav.innerHTML=s.master?'<button onclick="library()">Campagne</button> <button onclick="invite()">Invita</button> <button onclick="edit()">Area Master</button>':''
 place.textContent='✧　'+s.place+'　✧'
@@ -242,7 +278,7 @@ let a=document.createElement('a');a.href=URL.createObjectURL(pack(entries));a.do
 async function removeFile(i){if(confirm('Eliminare il file?')&&await sync('delete',{file:s.files[i].id}))files()}
 async function downloadFile(i){let f=s.files[i],a=document.createElement('a');a.href=URL.createObjectURL(await api('file',{file:f.id}));a.download=f.name;a.click()}
 async function start(){
- if(guest){room=id;speech.textContent='In attesa del Master…';linkUp();return}
+ if(guest){room=id;speech.textContent='In attesa del Master…';ask.style.display='none';linkUp();return}
  if(id==='master'||!id||!key)id=localStorage.last
  history.replaceState(null,'','#master')
  const saved=await op('masterGate')
