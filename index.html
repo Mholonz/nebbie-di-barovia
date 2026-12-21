@@ -50,6 +50,17 @@ small{font-size:10px}.face{font-size:11px}#place{font-size:15px}
 .enlarged{width:min(235px,58vw,31vh);aspect-ratio:.59;margin:auto}
 .slot{perspective:850px}
 .curtain{position:fixed;inset:0;z-index:500;background:#07020600;animation:veil 3.2s both}
+.curtain{overflow:hidden;isolation:isolate}
+.aura{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 42% 60% at center,#ffe7aabf,#ff9f324d 46%,transparent 90%);animation:kindle 3.2s both}
+.finale .aura{background:radial-gradient(ellipse 56% 65% at center,#fff3bd 0%,#ffb139d9 20%,#b40826a3 47%,#62011c63 68%,transparent 98%)}
+.finale .aura:before,.finale .aura:after{content:"";position:absolute;left:50%;top:50%;width:105vmax;height:105vmax;background:repeating-conic-gradient(transparent 0deg,#ffcf7540 3deg,transparent 4deg,transparent 10deg,#ffd99566 11deg,transparent 12deg,transparent 24deg);mask-image:radial-gradient(closest-side,black 5%,transparent 75%);animation:rays 3.2s both}
+.finale .aura:after{animation-direction:reverse;opacity:.6;transform:rotate(8deg)}
+@keyframes rays{from{transform:translate(-50%,-50%) rotate(-12deg)}to{transform:translate(-50%,-50%) rotate(18deg)}}
+@keyframes kindle{0%,9%,97%,100%{opacity:0;transform:scale(.45)}40%{opacity:.52;transform:scale(.84)}64%{opacity:1;transform:scale(1.12)}79%{opacity:.86;transform:scale(1)}}
+.ember{position:absolute;left:50%;top:50%;background:#fff6c1;border-radius:50%;box-shadow:0 0 5px #ffbd52,0 0 12px #ff5800}
+.turning .paint:before{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 32%,#ffefb980 48%,#fffbe6b0 50%,transparent 63%) 100% 0/400% 100%;animation:glint 3.2s both;mix-blend-mode:screen}
+@keyframes glint{0%,45%{background-position:100% 0}77%,100%{background-position:0 0}}
+.finale .turning .card.face{border-color:#ffe19b;box-shadow:0 0 10px #fff3ae,0 0 32px #ff9a17,0 0 65px #ff1029;animation:none}
 @keyframes veil{20%,75%{background:#070206bd}}
 .turning{position:absolute;display:grid;transform-style:preserve-3d;pointer-events:none}
 #soundBtn{padding:7px 10px;font-size:15px}
@@ -321,7 +332,23 @@ function paper(short=false){
  g.gain.setValueAtTime(.13,t+land);g.gain.exponentialRampToValueAtTime(.0001,t+land+.14)
  osc.connect(g).connect(output);osc.start(t+land);osc.stop(t+land+.15)
 }
-function reveal(btn){
+function lightTable(layer,finale){
+ layer.classList.toggle('finale',finale)
+ const halo=document.createElement('span')
+ halo.className='aura';layer.append(halo)
+ const count=finale?56:16
+ for(let j=0;j<count;j++){
+  const spark=document.createElement('i'),angle=j*2.39996
+  const size=1+Math.random()*(finale?4:2)
+  spark.className='ember'
+  spark.style.width=spark.style.height=size+'px'
+  halo.append(spark)
+  const reach=(finale?.34:.24)+Math.random()*(finale?.25:.12)
+  const x=innerWidth*Math.cos(angle)*reach,y=innerHeight*Math.sin(angle)*reach
+  spark.animate([{opacity:0,transform:'translate(0,0)'},{opacity:1,offset:.36},{opacity:0,transform:'translate('+x+'px,'+y+'px) scale(.25)'}],{delay:420+Math.random()*1240,duration:1050+Math.random()*660,easing:'ease-out',fill:'both'})
+ }
+}
+function reveal(btn,position){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  paper(reduced)
  if(reduced)return
@@ -331,6 +358,7 @@ function reveal(btn){
  layer.className='curtain';layer.setAttribute('aria-hidden','true')
  wrap.className='turning';copy.removeAttribute('onclick');copy.tabIndex=-1
  Object.assign(wrap.style,{top:r.top+'px',left:r.left+'px',width:r.width+'px',height:r.height+'px'})
+ lightTable(layer,position===4)
  layer.append(wrap);wrap.append(copy);document.body.append(layer)
  btn.style.visibility='hidden'
  const frame=(offset,k,angle)=>({offset,transform:'translate('+dx*k+'px,'+dy*k+'px) perspective(950px) scale('+(1+(zoom-1)*k)+') rotateY('+angle+'deg)'})
@@ -351,7 +379,7 @@ cards.innerHTML=labels.map((l,i)=>{let c=s.shown[i];return '<div class=slot><but
 Array.from(cards.children).forEach((slot,i)=>{
  if(!s.shown[i]||prev==null)return
  if(i<prev&&oldCards[i]?.querySelector('.face')){slot.replaceWith(oldCards[i]);return}
- reveal(slot.firstElementChild)
+ reveal(slot.firstElementChild,i)
 })
 hint.textContent=!s.open?'Il Master può aprire la lettura dall’Area Master.':s.shown.length===5?'Lettura conclusa · Seleziona una carta per rileggere la profezia.':'Tocca la carta '+(s.shown.length+1)+' per rivelarla a tutto il gruppo.'
 }
