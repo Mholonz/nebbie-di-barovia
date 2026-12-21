@@ -49,14 +49,14 @@ small{font-size:10px}.face{font-size:11px}#place{font-size:15px}
 .caption{display:grid;place-items:center;min-height:21%;padding:2px 3px;border-top:1px solid #c09559;background:linear-gradient(#421820,#160906);font:small-caps clamp(10px,13cqw,26px)/1.05 Georgia;text-align:center;overflow-wrap:anywhere;max-height:42%;overflow:auto}
 .enlarged{width:min(235px,58vw,31vh);aspect-ratio:.59;margin:auto}
 .slot{perspective:850px}
-.curtain{position:fixed;inset:0;z-index:500;background:#07020600;animation:veil 1.85s both}
+.curtain{position:fixed;inset:0;z-index:500;background:#07020600;animation:veil 3.2s both}
 @keyframes veil{20%,75%{background:#070206bd}}
 .turning{position:absolute;display:grid;transform-style:preserve-3d;pointer-events:none}
 #soundBtn{padding:7px 10px;font-size:15px}
 @media(max-width:720px){#soundBtn{font-size:13px;padding:5px}}
 .turning .card,.turning::before{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .turning::before{content:"";border-radius:8px;border:1px solid #e8ba72;background:var(--back) center/100% 100%;transform:rotateY(180deg);box-shadow:0 10px 24px #000b}
-.turning .card.face{animation:goldLight 1.15s both}
+.turning .card.face{animation:goldLight 3.2s both}
 @keyframes goldLight{
  0%,40%{box-shadow:0 8px 18px #000b}
  68%{box-shadow:0 0 24px #ffbc54bc,0 12px 24px #000c}
@@ -313,7 +313,7 @@ function paper(short=false){
  src.connect(filter).connect(gain).connect(output);src.start(start)
  }
  brush(0,.27,2700,.32);brush(.075,.24,4200,.18)
- let flip=short?.16:.53,land=short?.34:1.75
+ let flip=short?.16:1.21,land=short?.34:3.12
  brush(flip,.32,3300,.43);brush(flip+.085,.12,5200,.28)
  brush(land,.15,1150,.52)
  let osc=ctx.createOscillator(),g=ctx.createGain()
@@ -334,7 +334,7 @@ function reveal(btn){
  layer.append(wrap);wrap.append(copy);document.body.append(layer)
  btn.style.visibility='hidden'
  const frame=(offset,k,angle)=>({offset,transform:'translate('+dx*k+'px,'+dy*k+'px) perspective(950px) scale('+(1+(zoom-1)*k)+') rotateY('+angle+'deg)'})
- const anim=wrap.animate([frame(0,0,-180),frame(.25,.97,-168),frame(.36,1,-90),frame(.53,1,0),frame(.77,1,0),frame(1,0,0)],{duration:1850,easing:'ease-in-out',fill:'both'})
+ const anim=wrap.animate([frame(0,0,-180),frame(.15,1,-180),frame(.425,1,-90),frame(.70,1,0),frame(.85,1,0),frame(1,0,0)],{duration:3200,easing:'linear',fill:'both'})
  const finish=()=>{btn.style.visibility='';layer.remove()}
  anim.onfinish=anim.oncancel=finish
 }
