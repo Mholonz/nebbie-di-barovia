@@ -49,16 +49,14 @@ small{font-size:10px}.face{font-size:11px}#place{font-size:15px}
 .caption{display:grid;place-items:center;min-height:21%;padding:2px 3px;border-top:1px solid #c09559;background:linear-gradient(#421820,#160906);font:small-caps clamp(10px,13cqw,26px)/1.05 Georgia;text-align:center;overflow-wrap:anywhere;max-height:42%;overflow:auto}
 .enlarged{width:min(235px,58vw,31vh);aspect-ratio:.59;margin:auto}
 .slot{perspective:850px}
-.slot .turning{position:relative;display:grid;transform-style:preserve-3d;animation:turnCard 1.15s cubic-bezier(.36,.03,.24,1) both;pointer-events:none}
+.curtain{position:fixed;inset:0;z-index:500;background:#07020600;animation:veil 1.85s both}
+@keyframes veil{20%,75%{background:#070206bd}}
+.turning{position:absolute;display:grid;transform-style:preserve-3d;pointer-events:none}
+#soundBtn{padding:7px 10px;font-size:15px}
+@media(max-width:720px){#soundBtn{font-size:13px;padding:5px}}
 .turning .card,.turning::before{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .turning::before{content:"";border-radius:8px;border:1px solid #e8ba72;background:var(--back) center/100% 100%;transform:rotateY(180deg);box-shadow:0 10px 24px #000b}
 .turning .card.face{animation:goldLight 1.15s both}
-@keyframes turnCard{
- 0%{transform:translateY(-3%) rotateY(-180deg)}
- 22%{transform:translate3d(0,-8%,40px) rotateY(-168deg)}
- 52%{transform:translate3d(0,-11%,72px) rotateY(-90deg)}
- 83%{transform:translate3d(0,-4%,28px) rotateY(5deg)}
- 100%{transform:translateZ(0) rotateY(0)}}
 @keyframes goldLight{
  0%,40%{box-shadow:0 8px 18px #000b}
  68%{box-shadow:0 0 24px #ffbc54bc,0 12px 24px #000c}
@@ -100,7 +98,7 @@ small{font-size:10px}.face{font-size:11px}#place{font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<canvas id=sky></canvas><header><strong>☽　Le Nebbie di Barovia</strong><span id=status></span><nav id=nav></nav></header>
+<canvas id=sky></canvas><header><strong>☽　Le Nebbie di Barovia</strong><span id=status></span><button id=soundBtn type=button>♫ Attiva suoni</button><nav id=nav></nav></header>
 <main><small>✦　 Curse of Strahd 　✦</small><h1>La lettura del Tarokka</h1><div id=place></div><section id=cards></section>
 <div id=oracle><small>──　 Madam Eva 　──</small><div id=q></div><p id=speech></p><form id=ask><input id=msg maxlength=200 required placeholder="Fai una domanda a Madam Eva…" aria-label="Domanda"><button>Invia</button></form></div><p id=err role=alert></p></main><footer id=hint></footer>
 <dialog id=panel><div class=row><h2 id=title></h2><button onclick="panel.close()">Chiudi</button></div><div id=bodybox></div></dialog>
@@ -175,7 +173,7 @@ if(!r.ok)throw Error(await r.json())
 return a=='file'?r.blob():r.json()}
 function sync(a,data={}){
 if(guest){if(local){channel.postMessage({a,n:data.n,q:data.q,rev:s.rev});return true}if(!host?.open){err.textContent='Connessione assente. Ricarica per riprovare.';return false}host.send({a,n:data.n,q:data.q,rev:s.rev});return true}
-chain=chain.then(async()=>{try{let v=await api(a,data);let prev=s.shown?.length;s=v;render(prev);broadcast();return true}catch(e){err.textContent=e.message;return false}})
+chain=chain.then(async()=>{try{let v=await api(a,data);let prev=s.shown?.length;s=v;broadcast();render(prev);return true}catch(e){err.textContent=e.message;return false}})
 return chain}
 let room,channel,local=false,lastSeen=0,retry,waiting=false
 function receive(v){
@@ -273,6 +271,74 @@ for(let k of rooms){let r=k.slice(6),raw=await op(r);if(!raw)continue;let btn=do
 async function create(){let room=crypto.randomUUID();localStorage['master'+room]=crypto.randomUUID();localStorage.last=room;location.hash=room}
 function modal(t,b){titlebox(t);bodybox.innerHTML=b;panel.showModal()}
 function titlebox(t){document.getElementById('title').textContent=t}
+let soundCtx,output,soundOn=localStorage.baroviaAudio!=='off'
+function soundLabel(){
+ soundBtn.textContent=soundOn?(soundCtx?.state==='running'?'♫ Suoni attivi':'♫ Attiva suoni'):'♫ Suoni spenti'
+ soundBtn.setAttribute('aria-pressed',String(soundOn&&soundCtx?.state==='running'))
+}
+async function unlock(){
+ if(!soundOn)return
+ try{
+ if(!soundCtx){
+ soundCtx=new AudioContext()
+ output=soundCtx.createGain();output.connect(soundCtx.destination)
+ soundCtx.onstatechange=soundLabel
+ }
+ output.gain.value=.65
+ if(soundCtx.state!=='running')await soundCtx.resume()
+ soundLabel()
+ }catch{soundBtn.textContent='Audio non disponibile'}
+}
+soundBtn.onclick=async()=>{
+ soundOn=!(soundOn&&soundCtx?.state==='running')
+ localStorage.baroviaAudio=soundOn?'on':'off'
+ if(soundOn){await unlock();paper(true)}
+ else if(output)output.gain.value=0
+ soundLabel()
+}
+for(const event of ['pointerdown','keydown','click'])document.addEventListener(event,e=>{
+ if(!soundBtn.contains(e.target)&&soundOn&&soundCtx?.state!=='running')unlock()
+},true)
+soundLabel()
+function paper(short=false){
+ if(!soundOn||!output)return
+ const ctx=soundCtx, t=ctx.currentTime+.02
+ function brush(delay,duration,hz,volume){
+ let n=Math.ceil(ctx.sampleRate*duration),buf=ctx.createBuffer(1,n,ctx.sampleRate),a=buf.getChannelData(0)
+ for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(.74+.26*Math.cos(i*.003))
+ let src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),start=t+delay
+ src.buffer=buf;filter.type='bandpass';filter.Q.value=.75
+ filter.frequency.setValueAtTime(hz,start);filter.frequency.exponentialRampToValueAtTime(hz*.38,start+duration)
+ gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(volume,start+duration*.15);gain.gain.exponentialRampToValueAtTime(.0001,start+duration)
+ src.connect(filter).connect(gain).connect(output);src.start(start)
+ }
+ brush(0,.27,2700,.32);brush(.075,.24,4200,.18)
+ let flip=short?.16:.53,land=short?.34:1.75
+ brush(flip,.32,3300,.43);brush(flip+.085,.12,5200,.28)
+ brush(land,.15,1150,.52)
+ let osc=ctx.createOscillator(),g=ctx.createGain()
+ osc.frequency.setValueAtTime(170,t+land);osc.frequency.exponentialRampToValueAtTime(67,t+land+.1)
+ g.gain.setValueAtTime(.13,t+land);g.gain.exponentialRampToValueAtTime(.0001,t+land+.14)
+ osc.connect(g).connect(output);osc.start(t+land);osc.stop(t+land+.15)
+}
+function reveal(btn){
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ paper(reduced)
+ if(reduced)return
+ const r=btn.getBoundingClientRect(),dx=innerWidth/2-r.left-r.width/2,dy=innerHeight/2-r.top-r.height/2
+ const zoom=Math.min(2.6,innerWidth*.58/r.width,innerHeight*.66/r.height)
+ const layer=document.createElement('div'),wrap=document.createElement('span'),copy=btn.cloneNode(true)
+ layer.className='curtain';layer.setAttribute('aria-hidden','true')
+ wrap.className='turning';copy.removeAttribute('onclick');copy.tabIndex=-1
+ Object.assign(wrap.style,{top:r.top+'px',left:r.left+'px',width:r.width+'px',height:r.height+'px'})
+ layer.append(wrap);wrap.append(copy);document.body.append(layer)
+ btn.style.visibility='hidden'
+ const frame=(offset,k,angle)=>({offset,transform:'translate('+dx*k+'px,'+dy*k+'px) perspective(950px) scale('+(1+(zoom-1)*k)+') rotateY('+angle+'deg)'})
+ const anim=wrap.animate([frame(0,0,-180),frame(.25,.97,-168),frame(.36,1,-90),frame(.53,1,0),frame(.77,1,0),frame(1,0,0)],{duration:1850,easing:'ease-in-out',fill:'both'})
+ const finish=()=>{btn.style.visibility='';layer.remove()}
+ anim.onfinish=anim.oncancel=finish
+}
+
 function render(prev){ask.style.display=''
 
 document.getElementById('status').textContent=(s.master?'Master':'Giocatore')+'　•　'+(s.open?'Lettura aperta':'In attesa del Master')
@@ -285,14 +351,7 @@ cards.innerHTML=labels.map((l,i)=>{let c=s.shown[i];return '<div class=slot><but
 Array.from(cards.children).forEach((slot,i)=>{
  if(!s.shown[i]||prev==null)return
  if(i<prev&&oldCards[i]?.querySelector('.face')){slot.replaceWith(oldCards[i]);return}
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
- const btn=slot.firstElementChild,wrap=document.createElement('span')
- wrap.className='turning'
- btn.replaceWith(wrap);wrap.append(btn)
- const finish=()=>{if(wrap.isConnected)wrap.replaceWith(btn)}
- wrap.addEventListener('animationend',e=>{if(e.target===wrap)finish()})
- wrap.addEventListener('animationcancel',finish)
- setTimeout(finish,1400)
+ reveal(slot.firstElementChild)
 })
 hint.textContent=!s.open?'Il Master può aprire la lettura dall’Area Master.':s.shown.length===5?'Lettura conclusa · Seleziona una carta per rileggere la profezia.':'Tocca la carta '+(s.shown.length+1)+' per rivelarla a tutto il gruppo.'
 }
